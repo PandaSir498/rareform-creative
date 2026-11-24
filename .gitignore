@@ -1,0 +1,5 @@
+# Local editor backups and temporary files
+.DS_Store
+Thumbs.db
+*.bak
+node_modules/
