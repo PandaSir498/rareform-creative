@@ -1,6 +1,7 @@
 'use strict';
 
 const editorMode = new URLSearchParams(location.search).get('studio') === '1';
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 document.documentElement.toggleAttribute('data-editor', editorMode);
 
 // Apply the saved theme before the stylesheet loads.
@@ -71,17 +72,34 @@ function setupNavigation() {
   const pages = [...document.querySelectorAll('main > [data-page]')];
   const homeTitle = document.title;
   const backTop = document.querySelector('.back-top');
+  const accent = document.querySelector('.page-accent');
+  let activePage;
+  let sweep;
 
   function navigate(event) {
     const hash = location.hash.slice(1);
     const project = hash.startsWith('project/');
     const target = document.getElementById(hash);
-    if (project && event && document.body.dataset.activePage === 'home') return;
+    // Keep the underlying page and scroll position while reading a case study.
+    if (project && activePage) return;
+    if (!project) document.querySelector('#project-dialog[open]')?.close();
     const page = project
       ? document.getElementById('work')
       : target?.closest('[data-page]') || pages[0];
 
-    pages.forEach(section => { section.hidden = section !== page; });
+    const changed = page !== activePage;
+    activePage = page;
+    if (changed) {
+      pages.forEach(section => { section.hidden = section !== page; });
+      sweep?.cancel();
+      if (!reducedMotion.matches) {
+        sweep = accent.animate?.([
+          { transform: 'scaleX(0)', opacity: 1 },
+          { transform: 'scaleX(1)', opacity: 1, offset: .7 },
+          { transform: 'scaleX(1)', opacity: 0 }
+        ], { duration: 560, easing: 'cubic-bezier(.2,.65,.3,1)' });
+      }
+    }
     document.body.dataset.activePage = page.id;
     document.title = page.dataset.title || homeTitle;
     document.body.dataset.pageTitle = document.title;
@@ -92,11 +110,31 @@ function setupNavigation() {
       if (selected) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
-    window.dispatchEvent(new Event('rareform:pagechange'));
+    window.dispatchEvent(new CustomEvent('rareform:pagechange', { detail: { changed } }));
     if (project) return;
-    if (event) page.focus({ preventScroll: true });
-    if (target && page.contains(target) && target !== page) target.scrollIntoView();
-    else if (event || hash) window.scrollTo({ top: 0, behavior: 'instant' });
+    if (event?.oldURL && new URL(event.oldURL).hash.startsWith('#project/') && !changed) return;
+    const destination = target && page.contains(target) ? target : page;
+    if (event) {
+      if (!destination.hasAttribute('tabindex')) destination.tabIndex = -1;
+      destination.focus({ preventScroll: true });
+    }
+    if (event || hash) {
+      const behavior = changed || reducedMotion.matches ? 'instant' : 'smooth';
+      if (destination === page) {
+        window.scrollTo({ top: 0, behavior });
+      } else {
+        destination.scrollIntoView({ behavior });
+        // A font swap can move a deep link behind the fixed navigation.
+        if (!event) {
+          const start = window.scrollY;
+          document.fonts.ready.then(() => {
+            if (location.hash === '#' + hash && Math.abs(window.scrollY - start) < 2) {
+              destination.scrollIntoView({ behavior: 'instant' });
+            }
+          });
+        }
+      }
+    }
   }
 
   document.querySelector('.skip-link').addEventListener('click', event => {
@@ -112,14 +150,40 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEditor();
     return;
   }
-  setupNavigation();
   setupShared();
   setupPortfolio();
+  setupNavigation();
   setupProject();
   setupContact();
 });
 
+// A brief press for mouse, touch and keyboard, including dynamically added cards.
+function setupPressFeedback() {
+  const presses = new WeakMap();
+  function press(event) {
+    if (reducedMotion.matches || event.button !== 0 || !event.isPrimary) return;
+    animatePress(event.target);
+  }
+  function animatePress(target) {
+    const control = target.closest('button:enabled, a[href]');
+    if (!control?.animate) return;
+    const scale = control.matches('.project-link, .home-service, .service-tile, .mobile-nav a') ? .986 : .955;
+    presses.get(control)?.cancel();
+    presses.set(control, control.animate([
+      { scale: 1 }, { scale, offset: .28 }, { scale: 1 }
+    ], { duration: 260, easing: 'ease-out' }));
+  }
+  document.addEventListener('pointerdown', press, { passive: true });
+  document.addEventListener('keydown', event => {
+    if (event.repeat || reducedMotion.matches) return;
+    if (event.key === 'Enter' || (event.key === ' ' && event.target.matches('button'))) {
+      animatePress(event.target);
+    }
+  });
+}
+
 function setupShared() {
+  setupPressFeedback();
   const header = document.getElementById('site-header');
   const toggle = document.getElementById('menu-toggle');
   const mobile = document.getElementById('mobile-nav');
@@ -205,33 +269,40 @@ function setupShared() {
     element.textContent = String(new Date().getFullYear());
   });
 
-  const items = [...document.querySelectorAll('.reveal')];
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ('IntersectionObserver' in window && !reducedMotion) {
-    const observer = new IntersectionObserver((entries, instance) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.remove('is-pending');
-        instance.unobserve(entry.target);
-      });
-    }, { threshold: 0.12 });
-    const observePage = () => items.forEach(element => {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      // Above-the-fold content is immediately available on every page view.
-      if (!element.getClientRects().length || element.closest('.hero')) return;
-      if (element.getBoundingClientRect().top >= window.innerHeight) {
-        element.classList.add('is-pending');
-        observer.observe(element);
+  // Animate once on entry. Content stays visible even if observation is delayed.
+  if ('IntersectionObserver' in window && !reducedMotion.matches) {
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (reducedMotion.matches || entry.target.matches(':focus-within')) continue;
+        entry.target.animate?.([
+          { opacity: .35, translate: '0 14px' }, { opacity: 1, translate: '0 0' }
+        ], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
       }
     });
-    observePage();
-    window.addEventListener('rareform:pagechange', observePage);
-    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', event => {
-      if (!event.matches) return;
-      observer.disconnect();
-      items.forEach(element => element.classList.remove('is-pending'));
-    });
+    document.querySelectorAll('.reveal').forEach(item => observer.observe(item));
   }
+}
+
+// Cards and case studies use the same snapshot, including on direct project links.
+let projectsPromise;
+function loadProjects() {
+  if (!projectsPromise) {
+    projectsPromise = fetch('data/projects.json', { cache: 'no-cache' })
+      .then(response => {
+        if (!response.ok) throw new Error('Unable to load projects');
+        return response.json();
+      })
+      .then(data => (Array.isArray(data.projects) ? data.projects : [])
+        .filter(project => project.visible !== false)
+        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))))
+      .catch(error => {
+        projectsPromise = undefined;
+        throw error;
+      });
+  }
+  return projectsPromise;
 }
 
 function setupPortfolio() {
@@ -242,12 +313,16 @@ function setupPortfolio() {
     videos.forEach(video => { if (video !== except) video.pause(); });
   }
   videos.forEach(video => video.addEventListener('play', () => pauseVideos(video)));
+  document.getElementById('project-dialog').addEventListener('showproject', () => pauseVideos());
+  window.addEventListener('pagehide', () => pauseVideos());
   const featured = document.getElementById('home-projects');
   if (!grid) return;
 
   const buttons = [...document.querySelectorAll('[data-filter]')];
   const count = document.getElementById('project-count');
   let projects = [];
+  let loading = true;
+  let failed = false;
   let filter = 'All';
 
   function element(tag, className, text) {
@@ -327,13 +402,16 @@ function setupPortfolio() {
     return container;
   }
 
-  function render(failed = false) {
+  function render() {
     const visible = projects.filter(project => filter === 'All' || project.category === filter);
     references.hidden = filter !== 'All' && filter !== 'Video Editing';
     if (references.hidden) pauseVideos();
     grid.hidden = filter === 'Video Editing' && !visible.length;
-    grid.replaceChildren(...(visible.length ? visible.map(projectCard) : [emptyState(failed)]));
-    if (count) count.textContent = String(projects.length + videos.length).padStart(2, '0');
+    if (!loading) {
+      grid.replaceChildren(...(visible.length ? visible.map(projectCard) : [emptyState(failed)]));
+      grid.setAttribute('aria-busy', 'false');
+      if (count) count.textContent = String(projects.length + videos.length).padStart(2, '0');
+    }
 
     buttons.forEach(button => {
       const active = button.dataset.filter === filter;
@@ -342,41 +420,41 @@ function setupPortfolio() {
     });
   }
 
-  function syncReferences() {
-    pauseVideos();
-    if (location.hash === '#video-references') {
-      filter = 'Video Editing';
-      render();
+  function syncReferences(event) {
+    if (document.body.dataset.activePage !== 'work') {
+      pauseVideos();
+      return;
     }
+    const nextFilter = location.hash === '#video-references' ? 'Video Editing' : 'All';
+    if (filter === nextFilter || (!event.detail.changed && nextFilter === 'All')) return;
+    filter = nextFilter;
+    render();
   }
   window.addEventListener('rareform:pagechange', syncReferences);
-  syncReferences();
 
   buttons.forEach(button => {
     button.addEventListener('click', () => {
+      if (filter === button.dataset.filter) return;
       if (location.hash === '#video-references') history.replaceState(null, '', '#work');
       filter = button.dataset.filter;
       render();
     });
   });
 
-  fetch('data/projects.json', { cache: 'no-store' })
-    .then(response => {
-      if (!response.ok) throw new Error('Unable to load projects');
-      return response.json();
-    })
-    .then(data => {
-      projects = (Array.isArray(data.projects) ? data.projects : [])
-        .filter(project => project.visible !== false)
-        .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+  loadProjects()
+    .then(items => {
+      projects = items;
+      loading = false;
       if (projects.length) featured.replaceChildren(...projects.slice(0, 3).map(projectCard));
       else featured.closest('.home-work').hidden = true;
       render();
     })
     .catch(error => {
       console.warn('Portfolio loading issue', error);
+      loading = false;
+      failed = true;
       featured.closest('.home-work').hidden = true;
-      render(true);
+      render();
     });
 }
 
@@ -386,7 +464,6 @@ function setupProject() {
   if (!dialog || !root) return;
 
   const initialTitle = document.title;
-  let projectsPromise;
   let previousHash = '#work';
   let originLink;
   let originScroll = 0;
@@ -396,8 +473,12 @@ function setupProject() {
     const link = event.target.closest('.project-link');
     if (!link || event.defaultPrevented || event.button !== 0 ||
         event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     originLink = link;
     originScroll = window.scrollY;
+    // Mark only in-page opens. Direct links must never send a visitor off site.
+    history.pushState({ fromGallery: true }, '', link.hash);
+    routeProject();
   });
 
   function element(tag, className, text) {
@@ -434,22 +515,6 @@ function setupProject() {
       return id ? 'https://player.vimeo.com/video/' + id : '';
     }
     return '';
-  }
-
-  function loadProjects() {
-    if (!projectsPromise) {
-      projectsPromise = fetch('data/projects.json', { cache: 'no-store' })
-        .then(response => {
-          if (!response.ok) throw new Error('Unable to load the project');
-          return response.json();
-        })
-        .then(data => Array.isArray(data.projects) ? data.projects : [])
-        .catch(error => {
-          projectsPromise = undefined;
-          throw error;
-        });
-    }
-    return projectsPromise;
   }
 
   function showMessage(title, description) {
@@ -572,6 +637,7 @@ function setupProject() {
 
   async function openProject(slug) {
     const currentRequest = ++request;
+    dialog.dispatchEvent(new Event('showproject'));
     dialog.dataset.slug = slug;
     showMessage('Loading project…', 'Your project details will appear here.');
     if (!dialog.open) dialog.showModal();
@@ -581,7 +647,7 @@ function setupProject() {
     try {
       const projects = await loadProjects();
       if (currentRequest !== request || !dialog.open) return;
-      const project = projects.find(item => item.slug === slug && item.visible !== false);
+      const project = projects.find(item => item.slug === slug);
       if (project) render(project);
       else showMessage('Project not found.', 'This project may be unpublished or its link may have changed.');
     } catch {
@@ -591,7 +657,7 @@ function setupProject() {
     }
   }
 
-  function routeProject() {
+  function routeProject(event) {
     if (location.hash.startsWith('#project/')) {
       try {
         openProject(decodeURIComponent(location.hash.slice('#project/'.length)));
@@ -600,7 +666,10 @@ function setupProject() {
       }
     } else {
       previousHash = location.hash || '#home';
-      if (dialog.open) dialog.close();
+      if (event?.oldURL && new URL(event.oldURL).hash === originLink?.hash && originLink.getClientRects().length) {
+        window.scrollTo({ top: originScroll, behavior: 'instant' });
+        originLink.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -623,6 +692,7 @@ function setupProject() {
     }
   });
   dialog.addEventListener('close', () => {
+    if (dialog.open) return;
     request++;
     root.querySelectorAll('video').forEach(video => video.pause());
     root.replaceChildren();
@@ -630,16 +700,14 @@ function setupProject() {
     document.title = document.body.dataset.pageTitle || initialTitle;
 
     if (location.hash.startsWith('#project/')) {
+      if (history.state?.fromGallery && originLink?.hash === location.hash) {
+        history.back();
+        return;
+      }
+      const oldURL = location.href;
       history.replaceState(null, '', location.pathname + location.search + previousHash);
-      window.dispatchEvent(new HashChangeEvent('hashchange'));
-      const projectHash = '#project/' + encodeURIComponent(dialog.dataset.slug || '');
-      requestAnimationFrame(() => {
-        const origin = originLink?.isConnected && originLink.getClientRects().length
-          ? originLink
-          : [...document.querySelectorAll('.project-link')].find(link => link.hash === projectHash && link.getClientRects().length);
-        if (origin === originLink) window.scrollTo({ top: originScroll, behavior: 'instant' });
-        origin?.focus({ preventScroll: true });
-      });
+      window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: location.href }));
+      document.getElementById(document.body.dataset.activePage)?.focus({ preventScroll: true });
     }
   });
 
@@ -658,6 +726,7 @@ function setupContact() {
   function selectService(service) {
     if ([...serviceField.options].some(option => option.value === service)) {
       serviceField.value = service;
+      serviceField.removeAttribute('aria-invalid');
       status.textContent = '';
       status.className = 'form-status';
     }
@@ -665,7 +734,12 @@ function setupContact() {
 
   selectService(new URLSearchParams(location.search).get('service'));
   document.querySelectorAll('[data-service]').forEach(link => {
-    link.addEventListener('click', () => selectService(link.dataset.service));
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      selectService(link.dataset.service);
+      location.hash = 'contact';
+    });
   });
 
   function setStatus(message, error = false) {
@@ -696,7 +770,7 @@ function setupContact() {
       form.reportValidity();
       return false;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brief.email)) {
+    if (!email.validity.valid) {
       setStatus('Enter a valid email address.', true);
       form.reportValidity();
       return false;

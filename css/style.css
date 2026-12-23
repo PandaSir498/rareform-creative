@@ -184,6 +184,17 @@ body[data-view-site] #main { min-height: 65vh; }
   background: var(--ink-2); border-bottom: 1px solid transparent;
   transition: background .25s, border-color .25s;
 }
+.page-accent {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--orange);
+  transform-origin: left;
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-view-site] :is(a, button):active { opacity: .78; }
+body[data-view-site] :is(a, button) { -webkit-tap-highlight-color: transparent; }
 .site-header.scrolled, .menu-open .site-header,
 body[data-active-page]:not([data-active-page="home"]) .site-header {
   background: var(--ink-2); border-bottom-color: var(--line-dark);
@@ -503,11 +514,49 @@ body[data-active-page]:not([data-active-page="home"]) .site-header {
 
 /* Motion is opt-in; content remains visible without JavaScript. */
 @media (prefers-reduced-motion: no-preference) {
-  .reveal { transition: opacity .5s var(--ease), transform .5s var(--ease); }
-  .reveal.is-pending { opacity: 0; transform: translateY(16px); }
+  /* Display changes restart the entrance only when a view is actually opened. */
+  main > [data-page]:not(#home), .project-dialog[open]::backdrop {
+    animation: fade-in .28s ease-out;
+  }
+  .hero-copy > *, .hero-bottom, .studio-work-heading, .approach-grid, .contact-hero-grid {
+    animation: rise-in .48s var(--ease) backwards;
+  }
+  .hero-copy h1 { animation-delay: 45ms; }
+  .hero-copy > p { animation-delay: 90ms; }
+  .hero-copy .button-row, .hero-bottom { animation-delay: 135ms; }
+  .hero-art { animation: fade-in .48s ease-out; }
+  .hero-image { animation: settle-in .95s var(--ease); }
+  .hero-art-seal { animation: seal-in .7s .12s var(--ease) backwards; }
+  .theme-toggle svg { animation: turn-in .35s var(--ease); }
+  .studio-work-card, .empty-showcase, .form-status:not(:empty) {
+    animation: rise-in .35s var(--ease);
+  }
+  #video-references { animation: fade-in .3s ease-out; }
+  .studio-work-card:nth-child(2) { animation-delay: 45ms; animation-fill-mode: backwards; }
+  .studio-work-card:nth-child(3) { animation-delay: 90ms; animation-fill-mode: backwards; }
+  .loading-state::after {
+    content: '';
+    display: block;
+    margin: 16px auto 0;
+    width: 48px;
+    height: 2px;
+    background: var(--orange);
+    animation: loading-line .85s ease-in-out infinite alternate;
+  }
   .mobile-nav:not([hidden]) { animation: menu-in .25s var(--ease) both; }
-  .project-dialog[open] { animation: menu-in .25s var(--ease) both; }
-  @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .mobile-nav:not([hidden]) a { animation: rise-in .32s var(--ease) backwards; }
+  .mobile-nav a:nth-child(2) { animation-delay: 30ms; }
+  .mobile-nav a:nth-child(3) { animation-delay: 60ms; }
+  .mobile-nav a:nth-child(4) { animation-delay: 90ms; }
+  .mobile-nav a:nth-child(5) { animation-delay: 120ms; }
+  .project-dialog[open] { animation: rise-in .32s var(--ease); }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes rise-in { from { opacity: 0; translate: 0 12px; } }
+  @keyframes menu-in { from { opacity: 0; translate: 0 -8px; } }
+  @keyframes settle-in { from { scale: 1.045; } }
+  @keyframes seal-in { from { opacity: 0; rotate: -15deg; scale: .9; } }
+  @keyframes turn-in { from { opacity: .45; rotate: -35deg; } }
+  @keyframes loading-line { from { scale: .3 1; opacity: .5; } to { scale: 1 1; opacity: 1; } }
 }
 @media (hover: hover) and (pointer: fine) {
   .button:hover { transform: translateY(-2px); }
@@ -710,7 +759,6 @@ body[data-active-page]:not([data-active-page="home"]) .site-header {
 @media (prefers-reduced-motion: reduce) {
   :scope { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .reveal.is-pending { opacity: 1; transform: none; }
 }
 
 /* Theme surfaces are separate from the fixed colours inside project artwork. */
