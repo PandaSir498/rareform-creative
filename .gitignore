@@ -3,3 +3,10 @@
 Thumbs.db
 *.bak
 node_modules/
+
+# Local source footage. The website uses the smaller reference copies.
+/assets/video/IMG_7530.MP4
+/assets/video/IMG_7670.MP4
+
+# Retired portfolio artwork kept locally.
+/assets/work/panda-sir/flash.webp

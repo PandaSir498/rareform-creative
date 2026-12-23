@@ -1,3 +1,64 @@
 {
-  "projects": []
+  "projects": [
+    {
+      "id": "panda-sir-bold-lobo",
+      "slug": "bold-lobo",
+      "title": "Bold Lobo",
+      "category": "Brand Identity",
+      "role": "Logo & Brand Identity — Panda Sir (Ayush Adhikari)",
+      "year": "2026",
+      "featured": true,
+      "visible": true,
+      "cover": "assets/work/panda-sir/bold-lobo.png",
+      "coverAlt": "Bold Lobo’s angular wolf mark in yellow and black, with logo variations, colours, typography, a tote bag and business cards.",
+      "previewStyle": "wide",
+      "previewText": "A wolf in two strokes of yellow.",
+      "summary": "Bold Lobo is a brand identity by Panda Sir (Ayush Adhikari), selected from his personal portfolio.",
+      "brief": "Two mirrored shapes suggest a wolf’s ears and muzzle. The narrow gap between them keeps the silhouette distinct even on a small business card.",
+      "direction": "The mark appears in signal yellow on black, then switches to black on a yellow tote. A geometric wordmark pairs with the symbol or stands on its own.",
+      "deliverables": "Logo variations, colour palette, typography, business cards and tote bag mockup",
+      "sourceUrl": "https://pandasir498.github.io/portfolio/?project=1",
+      "gallery": []
+    },
+    {
+      "id": "panda-sir-everlast",
+      "slug": "everlast",
+      "title": "Everlast",
+      "category": "Brand Identity",
+      "role": "Logo & Brand Identity — Panda Sir (Ayush Adhikari)",
+      "year": "2026",
+      "featured": false,
+      "visible": true,
+      "cover": "assets/work/panda-sir/everlast.webp",
+      "coverAlt": "Everlast monochrome identity board with a sculptural symbol, silver and black palette, business cards, signage, and apparel.",
+      "previewStyle": "tilted",
+      "previewText": "Quiet confidence. Future-facing form.",
+      "summary": "A monochrome identity with a futuristic edge, selected from Panda Sir's personal portfolio.",
+      "brief": "Everlast pairs a sculptural symbol and wordmark with black, charcoal, off white, and silver gray.",
+      "direction": "Metallic surfaces and flowing forms establish the visual direction. Orbitron headings and Inter body text connect the identity across app icons, business cards, signage, a bottle, apparel, and digital mockups.",
+      "deliverables": "Logo variations, colour palette, typography, and print, product, and digital application mockups",
+      "sourceUrl": "https://pandasir498.github.io/portfolio/?project=everlast",
+      "gallery": []
+    },
+    {
+      "id": "panda-sir-pod",
+      "slug": "pod",
+      "title": "POD",
+      "category": "Brand Identity",
+      "role": "Logo & Brand Identity — Panda Sir (Ayush Adhikari)",
+      "year": "2026",
+      "featured": false,
+      "visible": true,
+      "cover": "assets/work/panda-sir/pod.webp",
+      "coverAlt": "POD streetwear identity in purple and cream, applied to a hoodie, cap, shopping bags, packaging, and clothing tags.",
+      "previewStyle": "offset",
+      "previewText": "Soft edges. Strong personality.",
+      "summary": "A streetwear identity across apparel, packaging, and print, selected from Panda Sir's personal portfolio.",
+      "brief": "POD centres on a rounded wordmark and the tagline An Inspiration, with purple, taupe, cream, and black connecting its applications.",
+      "direction": "The presentation brings the wordmark and tagline to a hoodie, cap, business cards, presentation box, shopping bags, hang tags, and a clothing label. Light and dark logo variations keep the identity consistent across different backgrounds.",
+      "deliverables": "Logo variations, colour palette, and apparel, retail packaging, and print application mockups",
+      "sourceUrl": "https://pandasir498.github.io/portfolio/?project=pod",
+      "gallery": []
+    }
+  ]
 }

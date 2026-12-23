@@ -1,36 +1,28 @@
 # RareForm Creative
 
-A creative studio website with separate page views, built from one organized HTML file.
+A creative studio website with a single HTML file for Home, Work, Services, Studio, and Contact.
 
 ## Main website
 
-The project has one HTML file: `index.html`. It contains the public website, project detail dialog, and an inert template for the local project editor. Its public page views are:
+Each public page has its own URL, content, title, and active navigation state:
 
 | Page | Link | Content |
 | --- | --- | --- |
-| Home | `index.html#home` | Studio introduction and artwork |
+| Home | `index.html` | Featured projects, services, studio introduction and project invitation |
 | Work | `index.html#work` | Published projects and category filters |
 | Services | `index.html#services` | Design, identity, graphics, and video |
 | Studio | `index.html#studio` | Studio approach, makers, principles, and process |
 | Contact | `index.html#contact` | Project inquiry form and contact details |
 
-Navigation shows one page at a time. Work displays only the portfolio, Services displays only services, Studio displays only studio content, and Contact displays only contact content. The logo opens Home. Back, Forward, refresh, and copied hash links select the matching page. Nested links such as `#video` open Services at the video details.
+Navigation uses URL fragments. Back, Forward, refresh, and opening links in new tabs work normally. Nested links such as `index.html#video` open the corresponding details.
 
-Project cards open case studies inside the same page. Share a project using `index.html#project/project-slug`. The local project editor opens at `index.html?studio=1`.
+Project cards open case studies on Work. Share a project using `index.html#project/project-slug`. Service inquiry links use `index.html?service=Brand%20Identity#contact` to preselect the service. The local project editor opens at `index.html?studio=1`.
 
-The previous standalone HTML pages have been removed. Update any external bookmarks to the page links above.
+## Files
 
-## Source files
-
-- `index.html`: all main website content, with readable indentation and section comments.
-- `css/fonts.css`: local Satoshi font faces.
-- `css/style.css`: readable layout, typography, responsive styles, and motion preferences.
-- `js/navigation.js`: page selection, URL history, page titles, and navigation highlighting.
-- `js/shared.js`: mobile menu, header behavior, current year, and reveal effects.
-- `js/portfolio.js`: project loading, sorting, and category filters.
-- `js/contact.js`: service selection, inquiry validation, email brief, and copy option.
-- `js/studio-mode.js`: activates the embedded local editor when `?studio=1` is present.
-- `js/project.js`: in-page project details, shareable project links, and dialog controls.
+- `index.html` contains all five views, the shared header and footer, the project dialog and the local editor template.
+- `css/style.css` contains font definitions, layouts, theme palettes and editor styles.
+- `js/script.js` handles navigation, theme, gallery, project details, contact form and local editor.
 - `data/projects.json`: published project data.
 - `assets/brand/`: studio mark and artwork.
 - `assets/fonts/`: supplied font assets.
@@ -48,6 +40,10 @@ Visit `http://localhost:5500/`. Use an HTTP server because project loading uses 
 
 No package installation or build step is needed.
 
+## Light and dark appearance
+
+The header's sun/moon button switches the entire public site between light and dark palettes. First visits follow the device preference; an explicit choice is saved under `rareform-theme` in local storage and shared between tabs. Without browser storage, the toggle still works for the current visit. Project artwork keeps its original colours. `js/script.js` applies the initial theme before styles load; `css/style.css` defines the palettes. The separate local project editor keeps its existing appearance.
+
 ## Add or edit projects
 
 1. Open `http://localhost:5500/index.html?studio=1` in Chrome or Edge.
@@ -55,8 +51,8 @@ No package installation or build step is needed.
 3. Create or select a project.
 4. Enter its title, category, description, case study details, and deliverables.
 5. Choose a cover image and optional gallery images or video.
-6. Use **Feature on homepage** to place the project before other work.
-7. Save, then review the Work section at `index.html#work`.
+6. Use **Feature in selected work** to place the project before other work. The first featured project uses a wider presentation on desktop.
+7. Save, then review the Work page at `index.html#work`.
 
 Supported categories are **Brand Identity**, **Graphic Design**, and **Video Editing**. Hidden projects are excluded. Featured projects appear first within each category.
 
@@ -64,14 +60,15 @@ The manager saves metadata to `data/projects.json` and copies selected media to 
 
 Deletion removes project metadata without deleting its media files. Keep a backup before removing unused assets. Browsers without folder access can edit the JSON manually or download a JSON backup; that backup does not contain media.
 
-The site starts with an honest empty portfolio. Add real work and label self-initiated concepts accurately.
+Work includes Bold Lobo, Everlast, and POD from Panda Sir's personal portfolio, with clear authorship and links to the original case studies. Add real work and label self-initiated concepts accurately.
 
 ## Update studio details
 
-Edit the relevant section in `index.html`:
+Edit the relevant page:
 
-- **Meet the makers:** Ayush's portfolio and LinkedIn links are included. Replace the video partner placeholder with the partner's name, role, approved portrait, and portfolio when available.
-- **Contact:** Update the email links and the `contactEmail` value in `js/contact.js` if the studio email changes. The same footer serves every public view.
+- **Selected work:** `index.html#work` uses `data/projects.json` for the gallery, category filters, and in-page case studies. The bold previews use the optional `previewStyle` (`wide`, `tilted`, or `offset`) and `previewText` fields. Optimized artwork and source notes live in `assets/work/panda-sir/`.
+- **Meet the makers:** `index.html#studio` includes Ayush's portfolio and LinkedIn links. Update the video partner's details there.
+- **Contact:** Update the email links and the `contactEmail` value in `js/script.js` if the studio email changes.
 - **Brand assets:** Replace the mark or architecture artwork in `assets/brand/` when needed.
 - **Typography:** All pages use the supplied local Satoshi family. Heading spacing, line height, and sizes adapt to the viewport.
 
